@@ -1,6 +1,7 @@
 CLAUDE.md
 node_modules
 .env
+.env.bak*
 build
 dist
 .DS_Store

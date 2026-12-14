@@ -1,0 +1,29 @@
+Get the main points of an article or YouTube video without leaving the tab. Click the SummerIce icon to read the summary in a popup.
+
+Choose a brief, standard, or detailed summary, roughly 100, 200, or 400 words. Use bullet points for a quick scan or paragraphs for more context.
+
+On YouTube, SummerIce uses captions. You can allow automatic captions or use only those supplied by the creator. If a transcript is unavailable, SummerIce can summarize the video description instead.
+
+Getting started
+
+1. Choose OpenAI, Anthropic (Claude), Google Gemini, or xAI Grok.
+2. Select a model and enter your own API key. Your provider may charge for API usage.
+3. Open an article or video and click SummerIce. The default shortcut is Ctrl+Shift+Y on Windows and Linux or Command+Shift+Y on Mac.
+
+You can change your model, summary length, and format in Settings.
+
+What’s new in 2.3.7
+
+• Choose GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, or Grok 4.7.
+• Reasoning models have more room to summarize each section of a long article or transcript.
+• Gemini summaries skip internal reasoning when it appears before the answer.
+• The summary cache no longer saves a copy of your API key or the full page URL.
+
+If you used GPT-6.1 Sol, SummerIce now uses GPT-6 Luna by default. If you used Gemini 3.1 Flash-Lite, it now uses Gemini 3.5 Flash-Lite.
+
+Privacy
+
+SummerIce stores your key locally and sends it directly to the provider you choose. When you request a summary, your browser sends the relevant text to that provider. SummerIce has no servers of its own. Recent summaries are cached in your browser for up to 24 hours within the same session.
+
+Setup guide and video walkthrough
+https://velvetshark.com/summerice-summarization-extension

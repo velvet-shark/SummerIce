@@ -10,7 +10,7 @@ const PROVIDER_REGISTRY = {
     temperature: 0.7,
     ui: {
       description:
-        "OpenAI's GPT-6 Luna is the default low-latency option for cost-sensitive summarization, with GPT-6.1 Sol available as the higher-quality step up.",
+        "GPT-6 Luna is the fast, low-cost default for everyday summaries. Choose GPT-6.1 Terra for clear, natural writing without reasoning delay, or GPT-6.2 Sol for denser, technical articles.",
       links: [
         {
           kind: "apiKey",
@@ -27,11 +27,16 @@ const PROVIDER_REGISTRY = {
     models: {
       "gpt-6-luna": {
         name: "GPT-6 Luna",
-        maxTokens: 4096,
+        maxTokens: 8192,
         reasoningEffort: "none",
       },
-      "gpt-6.1-sol": {
-        name: "GPT-6.1 Sol",
+      "gpt-6.1-terra": {
+        name: "GPT-6.1 Terra",
+        maxTokens: 8192,
+        reasoningEffort: "none",
+      },
+      "gpt-6.2-sol": {
+        name: "GPT-6.2 Sol",
         maxTokens: 8192,
         reasoningEffort: "low",
       },
@@ -77,7 +82,7 @@ const PROVIDER_REGISTRY = {
     apiUrl: "https://api.anthropic.com/v1/messages",
     ui: {
       description:
-        "Claude Haiku 5.5 is Anthropic's fastest and cheapest model and the default fit for short summaries, with Claude Sonnet 5.5 available as the higher-quality step up.",
+        "Claude Haiku 5.5 is Anthropic's fastest and most affordable model for everyday summaries, with Claude Sonnet 5.5 available as the higher-quality step up.",
       links: [
         {
           kind: "apiKey",
@@ -139,7 +144,7 @@ const PROVIDER_REGISTRY = {
     apiUrl: "https://generativelanguage.googleapis.com/v1beta/models",
     ui: {
       description:
-        "Gemini 3.5 Flash-Lite is Google's fast, lightweight default for summarization, with Gemini 3.1 Flash-Lite available as a cheaper alternative.",
+        "Gemini 3.5 Flash-Lite is Google's fastest, lowest-cost default for summarization, with Gemini 4 Hydrogen available as the higher-quality step up. Both work on the free and paid API tiers.",
       links: [
         {
           kind: "apiKey",
@@ -158,9 +163,10 @@ const PROVIDER_REGISTRY = {
         name: "Gemini 3.5 Flash-Lite",
         maxTokens: 8192,
       },
-      "gemini-3.1-flash-lite": {
-        name: "Gemini 3.1 Flash-Lite",
+      "gemini-4-hydrogen": {
+        name: "Gemini 4 Hydrogen",
         maxTokens: 8192,
+        reasoningEffort: "low",
       },
     },
     validateApiKey(apiKey) {
@@ -170,25 +176,28 @@ const PROVIDER_REGISTRY = {
       );
     },
     buildRequest({ prompt, model, maxTokens, providerConfig }) {
-      const requestBody = {
+      const generationConfig = {
+        maxOutputTokens:
+          maxTokens || providerConfig.models[model]?.maxTokens || 8192,
+      };
+      // Gemini 4 models ignore custom sampling params; Google's migration guide recommends omitting them.
+      if (!/^gemini-4/.test(model)) {
+        generationConfig.temperature = 0.7;
+      }
+      const reasoningEffort = providerConfig.models[model]?.reasoningEffort;
+      if (reasoningEffort) {
+        generationConfig.thinkingConfig = {
+          thinkingLevel: reasoningEffort,
+        };
+      }
+      return {
         contents: [
           {
             parts: [{ text: prompt }],
           },
         ],
-        generationConfig: {
-          maxOutputTokens:
-            maxTokens || providerConfig.models[model]?.maxTokens || 8192,
-          temperature: 0.7,
-        },
+        generationConfig,
       };
-      const reasoningEffort = providerConfig.models[model]?.reasoningEffort;
-      if (reasoningEffort) {
-        requestBody.generationConfig.thinkingConfig = {
-          thinkingLevel: reasoningEffort,
-        };
-      }
-      return requestBody;
     },
     // Google documents the header for both key types, and keeps the key out of URLs.
     getHeaders({ apiKey }) {
@@ -198,17 +207,15 @@ const PROVIDER_REGISTRY = {
       return `${providerConfig.apiUrl}/${model}:generateContent`;
     },
     parseResponse(data) {
-      if (data.candidates && data.candidates.length > 0) {
-        const candidate = data.candidates[0];
-        if (
-          candidate.content &&
-          candidate.content.parts &&
-          candidate.content.parts.length > 0
-        ) {
-          return candidate.content.parts[0].text;
-        }
+      const parts = data.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts) || parts.length === 0) {
+        return null;
       }
-      return null;
+      // Skip thought parts if returned and avoid accepting empty text blocks.
+      const textPart = parts.find(
+        (part) => !part.thought && typeof part.text === "string" && part.text,
+      );
+      return textPart ? textPart.text : null;
     },
   },
   grok: {
@@ -218,7 +225,7 @@ const PROVIDER_REGISTRY = {
     apiUrl: "https://api.x.ai/v1/chat/completions",
     ui: {
       description:
-        "Grok 4.20 Non-Reasoning creates quick summaries without additional reasoning, at a lower token price than Grok 4.6.",
+        "Grok 4.20 Non-Reasoning is the fast, lower-cost default without reasoning overhead, with Grok 4.7 available as xAI's flagship step up for higher-quality summaries.",
       links: [
         {
           kind: "apiKey",
@@ -230,19 +237,29 @@ const PROVIDER_REGISTRY = {
     models: {
       "grok-4.20-non-reasoning": {
         name: "Grok 4.20 Non-Reasoning",
-        maxTokens: 4096,
+        maxTokens: 8192,
+      },
+      "grok-4.7": {
+        name: "Grok 4.7",
+        maxTokens: 8192,
+        reasoningEffort: "low",
       },
     },
     validateApiKey(apiKey) {
       return apiKey.startsWith(this.keyPrefix);
     },
-    buildRequest({ prompt, model, maxTokens }) {
-      return {
+    buildRequest({ prompt, model, maxTokens, providerConfig }) {
+      const requestBody = {
         model,
-        max_tokens: maxTokens,
+        max_completion_tokens: maxTokens,
         messages: [{ role: "user", content: prompt }],
         temperature: 0.7,
       };
+      const reasoningEffort = providerConfig?.models?.[model]?.reasoningEffort;
+      if (reasoningEffort) {
+        requestBody.reasoning_effort = reasoningEffort;
+      }
+      return requestBody;
     },
     getHeaders({ apiKey }) {
       return {

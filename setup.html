@@ -14,8 +14,7 @@
         <div>
           <h3>Choose Your AI Provider</h3>
           <p>
-            SummerIce supports multiple AI providers to generate article summaries. Choose your preferred provider and
-            enter your API key.
+            Choose a provider and model to summarize articles and YouTube videos. Enter your API key for that provider.
           </p>
 
           <!-- Provider Selection -->
@@ -36,7 +35,11 @@
           <!-- Model Selection -->
           <div style="margin: 25px 0">
             <label for="model"><strong>Model:</strong></label>
-            <select id="model" name="model" style="margin: 0 0 0 10px; padding: 5px; font-size: 16px; width: 200px">
+            <select
+              id="model"
+              name="model"
+              style="margin: 0 0 0 10px; padding: 5px; font-size: 16px; min-width: 200px"
+            >
               <!-- Options will be populated by JavaScript -->
             </select>
           </div>
@@ -52,12 +55,11 @@
               <!-- Will be populated by JavaScript -->
             </div>
 
-            <p><strong>Why do we need your API key?</strong></p>
-            <ul>
-              <li>To ensure secure access to AI services</li>
-              <li>To allow you to use your own account and manage your usage</li>
-              <li>To protect your privacy - your API key lives in your browser and stays there</li>
-            </ul>
+            <p><strong>How does SummerIce use your API key?</strong></p>
+            <p>
+              SummerIce saves your key in this browser and sends it directly to your chosen provider to test the key
+              and request summaries. Your provider may charge for API usage.
+            </p>
 
             <p><strong>Get your API key:</strong></p>
             <ul id="apiKeyLinks">

@@ -106,10 +106,12 @@ describe("settings store", () => {
   });
 
   it.each([
+    ["openai", "gpt-6.1-sol", "gpt-6-luna"],
     ["openai", "gpt-5.6-luna", "gpt-6-luna"],
     ["openai", "gpt-5-nano", "gpt-6-luna"],
     ["openai", "gpt-5.4-nano", "gpt-6-luna"],
     ["anthropic", "claude-haiku-4-5", "claude-haiku-5-5"],
+    ["gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
     ["gemini", "gemini-3.5-flash", "gemini-3.5-flash-lite"],
     ["grok", "grok-4.3", "grok-4.20-non-reasoning"],
   ])(
@@ -131,11 +133,20 @@ describe("settings store", () => {
     },
   );
 
-  it("keeps a saved budget Gemini model instead of replacing it with the new default", () => {
-    expect(
-      normalizeSettings({ provider: "gemini", model: "gemini-3.1-flash-lite" })
-        .model,
-    ).toBe("gemini-3.1-flash-lite");
+  it.each([
+    ["openai", "gpt-6.1-terra"],
+    ["openai", "gpt-6.2-sol"],
+    ["anthropic", "claude-sonnet-5-5"],
+    ["gemini", "gemini-4-hydrogen"],
+    ["grok", "grok-4.7"],
+  ])(
+    "keeps a saved %s step-up model (%s) instead of replacing it with the default",
+    (provider, model) => {
+      expect(normalizeSettings({ provider, model }).model).toBe(model);
+    },
+  );
+
+  it("defaults Gemini to Gemini 3.5 Flash-Lite when no model is saved", () => {
     expect(normalizeSettings({ provider: "gemini" }).model).toBe(
       "gemini-3.5-flash-lite",
     );

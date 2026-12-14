@@ -85,8 +85,6 @@ class SummaryCache {
       const cacheEntry = {
         summary,
         timestamp: Date.now(),
-        url,
-        settings,
       };
 
       return new Promise((resolve, reject) => {

@@ -240,7 +240,12 @@ class APIClient {
       80,
       Math.round(wordCount / Math.min(chunks.length, 6)),
     );
-    const chunkMaxTokens = Math.min(1024, maxTokens);
+    const modelConfig = providerConfig.models[settings.model];
+    const hasReasoning = Boolean(
+      modelConfig?.reasoningEffort && modelConfig.reasoningEffort !== "none",
+    );
+    // Reasoning tokens count toward output limits on several providers, so give reasoning models extra headroom per chunk.
+    const chunkMaxTokens = Math.min(hasReasoning ? 2048 : 1024, maxTokens);
 
     const chunkSummaries = [];
     for (let index = 0; index < chunks.length; index += 1) {

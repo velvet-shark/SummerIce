@@ -13,41 +13,52 @@ const build = (providerId, model) => {
 
 describe("provider request builders", () => {
   it("sends reasoning effort and no temperature to OpenAI reasoning models", () => {
-    const body = build("openai", "gpt-6-luna");
+    const luna = build("openai", "gpt-6-luna");
+    const terra = build("openai", "gpt-6.1-terra");
+    const sol = build("openai", "gpt-6.2-sol");
 
-    expect(body.reasoning_effort).toBe("none");
-    expect(body).not.toHaveProperty("temperature");
-    expect(build("openai", "gpt-6.1-sol").reasoning_effort).toBe("low");
+    expect(luna.reasoning_effort).toBe("none");
+    expect(luna).not.toHaveProperty("temperature");
+    expect(terra.reasoning_effort).toBe("none");
+    expect(terra).not.toHaveProperty("temperature");
+    expect(sol.reasoning_effort).toBe("low");
+    expect(sol).not.toHaveProperty("temperature");
   });
 
   it("sends output_config effort to Anthropic models", () => {
-    const body = build("anthropic", "claude-haiku-5-5");
+    const haiku = build("anthropic", "claude-haiku-5-5");
+    const sonnet = build("anthropic", "claude-sonnet-5-5");
 
-    expect(body.output_config).toEqual({ effort: "low" });
-    expect(body).not.toHaveProperty("temperature");
+    expect(haiku.output_config).toEqual({ effort: "low" });
+    expect(haiku).not.toHaveProperty("temperature");
+    expect(sonnet.output_config).toEqual({ effort: "low" });
+    expect(sonnet).not.toHaveProperty("temperature");
   });
 
-  it("sets a thinking level only for Gemini models that configure one", () => {
-    const providerConfig = getProviderConfig("gemini");
-    const withThinking = {
-      ...providerConfig,
-      models: {
-        ...providerConfig.models,
-        "gemini-thinking-test": { maxTokens: 8192, reasoningEffort: "low" },
-      },
-    };
+  it("configures Gemini 3.5 Flash-Lite and Gemini 4 Hydrogen parameters correctly", () => {
+    const flashLite = build("gemini", "gemini-3.5-flash-lite");
+    const hydrogen = build("gemini", "gemini-4-hydrogen");
 
-    expect(
-      providerConfig.buildRequest({
-        prompt: "Summarize this.",
-        model: "gemini-thinking-test",
-        maxTokens: 1024,
-        providerConfig: withThinking,
-      }).generationConfig.thinkingConfig,
-    ).toEqual({ thinkingLevel: "low" });
-    expect(
-      build("gemini", "gemini-3.5-flash-lite").generationConfig,
-    ).not.toHaveProperty("thinkingConfig");
+    expect(flashLite.generationConfig).not.toHaveProperty("thinkingConfig");
+    expect(flashLite.generationConfig.temperature).toBe(0.7);
+
+    expect(hydrogen.generationConfig.thinkingConfig).toEqual({
+      thinkingLevel: "low",
+    });
+    expect(hydrogen.generationConfig).not.toHaveProperty("temperature");
+  });
+
+  it("sends max_completion_tokens and conditional reasoning_effort to Grok models", () => {
+    const grok420 = build("grok", "grok-4.20-non-reasoning");
+    const grok47 = build("grok", "grok-4.7");
+
+    expect(grok420.max_completion_tokens).toBe(1024);
+    expect(grok420).not.toHaveProperty("max_tokens");
+    expect(grok420).not.toHaveProperty("reasoning_effort");
+
+    expect(grok47.max_completion_tokens).toBe(1024);
+    expect(grok47).not.toHaveProperty("max_tokens");
+    expect(grok47.reasoning_effort).toBe("low");
   });
 });
 
@@ -97,5 +108,41 @@ describe("anthropic response parsing", () => {
     };
 
     expect(parseResponse(data)).toBeNull();
+  });
+});
+
+describe("gemini response parsing", () => {
+  const { parseResponse } = getProviderConfig("gemini");
+
+  it("skips thought parts and returns the text part", () => {
+    const data = {
+      candidates: [
+        {
+          content: {
+            parts: [
+              { thought: true, text: "Internal reasoning" },
+              { text: "Summary result" },
+            ],
+          },
+        },
+      ],
+    };
+
+    expect(parseResponse(data)).toBe("Summary result");
+  });
+
+  it("returns null when only empty or thought parts are present", () => {
+    expect(
+      parseResponse({
+        candidates: [{ content: { parts: [{ text: "" }] } }],
+      }),
+    ).toBeNull();
+    expect(
+      parseResponse({
+        candidates: [
+          { content: { parts: [{ thought: true, text: "Thinking only" }] } },
+        ],
+      }),
+    ).toBeNull();
   });
 });

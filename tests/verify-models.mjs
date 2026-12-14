@@ -5,11 +5,11 @@ const REQUIRED_KEYS = {
   openai: "OPENAI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
   gemini: "GEMINI_API_KEY",
-  grok: "GROK_API_KEY"
+  grok: "GROK_API_KEY",
 };
 
 const TEST_PROMPT = "Test";
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 30000;
 
 const loadDotEnv = () => {
   const envPath = new URL("../.env", import.meta.url);
@@ -39,7 +39,7 @@ const loadDotEnv = () => {
 
 const timeout = (ms) =>
   new Promise((_, reject) =>
-    setTimeout(() => reject(new Error(`Request timed out after ${ms}ms`)), ms)
+    setTimeout(() => reject(new Error(`Request timed out after ${ms}ms`)), ms),
   );
 
 const parseErrorMessage = async (response) => {
@@ -57,23 +57,25 @@ const buildRequest = (providerConfig, model, apiKey) => ({
   url: providerConfig.getApiUrl({ providerConfig, model, apiKey }),
   headers: {
     "Content-Type": "application/json",
-    ...providerConfig.getHeaders({ apiKey })
+    ...providerConfig.getHeaders({ apiKey }),
   },
   body: providerConfig.buildRequest({
     prompt: TEST_PROMPT,
     model,
     maxTokens: 10,
-    providerConfig
-  })
+    providerConfig,
+  }),
 });
 
 const main = async () => {
   loadDotEnv();
-  const missing = Object.values(REQUIRED_KEYS).filter((key) => !process.env[key]);
+  const missing = Object.values(REQUIRED_KEYS).filter(
+    (key) => !process.env[key],
+  );
   if (missing.length > 0) {
     console.error("Missing required API keys:", missing.join(", "));
     console.error(
-      "Set OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, GROK_API_KEY before running."
+      "Set OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, GROK_API_KEY before running.",
     );
     process.exit(1);
   }
@@ -92,9 +94,9 @@ const main = async () => {
           fetch(request.url, {
             method: "POST",
             headers: request.headers,
-            body: JSON.stringify(request.body)
+            body: JSON.stringify(request.body),
           }),
-          timeout(TIMEOUT_MS)
+          timeout(TIMEOUT_MS),
         ]);
 
         if (!response.ok) {

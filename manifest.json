@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SummerIce ☀️🧊 - Page Summarizer",
-  "version": "2.3.6",
-  "description": "Summarize articles quickly with multiple AI providers (OpenAI, Anthropic, Gemini, Grok).",
+  "version": "2.3.7",
+  "description": "Summarize articles and YouTube videos in paragraphs or bullet points with your own OpenAI, Claude, Gemini, or Grok API key.",
   "permissions": ["activeTab", "storage", "offscreen"],
   "host_permissions": [
     "https://api.openai.com/*",
